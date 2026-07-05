@@ -13,6 +13,10 @@ import { incomeRouter } from '../modules/income/income.routes.js';
 import { invoicesRouter } from '../modules/invoices/invoices.routes.js';
 import { patientsRouter } from '../modules/patients/patients.routes.js';
 import { paymentsRouter, refundsRouter } from '../modules/payments/payments.routes.js';
+import { labOrdersRouter, labTestsRouter } from '../modules/lab/lab.routes.js';
+import { medicinesRouter, pharmacyAlertsRouter, suppliersRouter } from '../modules/pharmacy/pharmacy.routes.js';
+import { prescriptionsRouter } from '../modules/prescriptions/prescriptions.routes.js';
+import { imagingOrdersRouter, imagingStudiesRouter } from '../modules/radiology/radiology.routes.js';
 import { profitRouter } from '../modules/profit/profit.routes.js';
 import { rolesRouter } from '../modules/roles/roles.routes.js';
 import { settingsRouter } from '../modules/settings/settings.routes.js';
@@ -38,4 +42,12 @@ export function registerRoutes(app: Express) {
   app.use('/api/v1/income', incomeRouter);
   app.use('/api/v1/accounting', accountingRouter);
   app.use('/api/v1/profit', profitRouter);
+  app.use('/api/v1/medicines', medicinesRouter);
+  app.use('/api/v1/suppliers', suppliersRouter);
+  app.use('/api/v1/pharmacy', pharmacyAlertsRouter);
+  app.use('/api/v1/prescriptions', prescriptionsRouter);
+  app.use('/api/v1/lab-tests', labTestsRouter);
+  app.use('/api/v1/lab-orders', labOrdersRouter);
+  app.use('/api/v1/imaging-studies', imagingStudiesRouter);
+  app.use('/api/v1/imaging-orders', imagingOrdersRouter);
 }

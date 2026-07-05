@@ -14,3 +14,7 @@ export * from './schemas/expenses.js';
 export * from './schemas/income.js';
 export * from './schemas/accounting.js';
 export * from './schemas/profit.js';
+export * from './schemas/pharmacy.js';
+export * from './schemas/prescriptions.js';
+export * from './schemas/lab.js';
+export * from './schemas/radiology.js';

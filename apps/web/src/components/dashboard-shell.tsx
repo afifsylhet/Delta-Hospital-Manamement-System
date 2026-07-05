@@ -15,12 +15,15 @@ const navSections: {
       { label: 'Patients', href: '/patients' },
       { label: 'Doctors', href: '/doctors' },
       { label: 'Encounters', href: '/encounters' },
+      { label: 'Prescriptions', href: '/prescriptions' },
+      { label: 'Lab', href: '/lab/orders' },
+      { label: 'Radiology', href: '/radiology/orders' },
     ],
   },
   {
     title: 'Operations',
     items: [
-      { label: 'Pharmacy', href: '/pharmacy', disabled: true },
+      { label: 'Pharmacy', href: '/pharmacy/medicines' },
       { label: 'Admissions', href: '/admissions', disabled: true },
     ],
   },

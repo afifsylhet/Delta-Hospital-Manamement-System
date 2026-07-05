@@ -65,6 +65,21 @@ const PERMISSIONS = [
   { code: 'profit.withdraw', module: 'profit', action: 'withdraw' },
   { code: 'profit.disburse', module: 'profit', action: 'disburse' },
   { code: 'audit.view', module: 'audit', action: 'view' },
+  { code: 'prescription.view', module: 'prescription', action: 'view' },
+  { code: 'prescription.create', module: 'prescription', action: 'create' },
+  { code: 'prescription.update', module: 'prescription', action: 'update' },
+  { code: 'prescription.print', module: 'prescription', action: 'print' },
+  { code: 'lab.view', module: 'lab', action: 'view' },
+  { code: 'lab.create', module: 'lab', action: 'create' },
+  { code: 'lab.update', module: 'lab', action: 'update' },
+  { code: 'lab.print', module: 'lab', action: 'print' },
+  { code: 'radiology.view', module: 'radiology', action: 'view' },
+  { code: 'radiology.create', module: 'radiology', action: 'create' },
+  { code: 'radiology.update', module: 'radiology', action: 'update' },
+  { code: 'radiology.print', module: 'radiology', action: 'print' },
+  { code: 'pharmacy.view', module: 'pharmacy', action: 'view' },
+  { code: 'pharmacy.create', module: 'pharmacy', action: 'create' },
+  { code: 'pharmacy.update', module: 'pharmacy', action: 'update' },
 ];
 
 async function main() {
@@ -119,6 +134,13 @@ async function main() {
     'payment.view',
     'payment.create',
     'payment.print',
+    'prescription.view',
+    'prescription.update',
+    'pharmacy.view',
+    'lab.view',
+    'lab.create',
+    'radiology.view',
+    'radiology.create',
   ];
   for (const code of receptionistPerms) {
     const perm = await prisma.permission.findUnique({ where: { code } });
@@ -230,6 +252,14 @@ async function main() {
     'encounter.view',
     'encounter.create',
     'encounter.update',
+    'prescription.view',
+    'prescription.create',
+    'prescription.update',
+    'prescription.print',
+    'lab.view',
+    'lab.create',
+    'radiology.view',
+    'radiology.create',
   ];
   for (const code of doctorPerms) {
     const perm = await prisma.permission.findUnique({ where: { code } });
@@ -280,6 +310,92 @@ async function main() {
       create: cat,
     });
   }
+
+  const supplier = await prisma.supplier.upsert({
+    where: { id: 'seed-supplier-1' },
+    update: { name: 'MedSupply Ltd' },
+    create: { id: 'seed-supplier-1', name: 'MedSupply Ltd', phone: '+880-1711-000000' },
+  });
+
+  const medicines = [
+    { name: 'Paracetamol', genericName: 'Acetaminophen', strength: '500mg', form: 'Tablet' },
+    { name: 'Amoxicillin', genericName: 'Amoxicillin', strength: '250mg', form: 'Capsule' },
+    { name: 'Omeprazole', genericName: 'Omeprazole', strength: '20mg', form: 'Capsule' },
+  ];
+
+  for (const med of medicines) {
+    const medicine = await prisma.medicine.upsert({
+      where: { id: `seed-med-${med.name.toLowerCase()}` },
+      update: { ...med, isActive: true },
+      create: { id: `seed-med-${med.name.toLowerCase()}`, ...med, isActive: true },
+    });
+    const expiry = new Date();
+    expiry.setFullYear(expiry.getFullYear() + 1);
+    await prisma.medicineBatch.upsert({
+      where: { medicineId_batchNumber: { medicineId: medicine.id, batchNumber: 'BATCH-001' } },
+      update: { quantity: 100 },
+      create: {
+        medicineId: medicine.id,
+        batchNumber: 'BATCH-001',
+        expiryDate: expiry,
+        quantity: 100,
+        purchasePrice: 2,
+        salePrice: 5,
+        supplierId: supplier.id,
+      },
+    });
+  }
+
+  const cbcTest = await prisma.labTest.upsert({
+    where: { code: 'CBC' },
+    update: { name: 'Complete Blood Count', category: 'Hematology', price: 350, isActive: true },
+    create: {
+      code: 'CBC',
+      name: 'Complete Blood Count',
+      category: 'Hematology',
+      price: 350,
+      isActive: true,
+      parameters: {
+        create: [
+          { name: 'Hemoglobin', unit: 'g/dL', referenceMin: 12, referenceMax: 17 },
+          { name: 'WBC', unit: '10^3/uL', referenceMin: 4, referenceMax: 11 },
+          { name: 'Platelets', unit: '10^3/uL', referenceMin: 150, referenceMax: 400 },
+        ],
+      },
+    },
+    include: { parameters: true },
+  });
+
+  await prisma.labTest.upsert({
+    where: { code: 'FBS' },
+    update: { name: 'Fasting Blood Sugar', category: 'Biochemistry', price: 150, isActive: true },
+    create: {
+      code: 'FBS',
+      name: 'Fasting Blood Sugar',
+      category: 'Biochemistry',
+      price: 150,
+      isActive: true,
+      parameters: {
+        create: [{ name: 'Glucose', unit: 'mg/dL', referenceMin: 70, referenceMax: 100 }],
+      },
+    },
+  });
+
+  await prisma.imagingStudy.upsert({
+    where: { code: 'CXR' },
+    update: { name: 'Chest X-Ray', modality: 'X-Ray', price: 500, isActive: true },
+    create: { code: 'CXR', name: 'Chest X-Ray', modality: 'X-Ray', price: 500, isActive: true },
+  });
+
+  await prisma.imagingStudy.upsert({
+    where: { code: 'USG_ABD' },
+    update: { name: 'Ultrasound Abdomen', modality: 'Ultrasound', price: 1200, isActive: true },
+    create: { code: 'USG_ABD', name: 'Ultrasound Abdomen', modality: 'Ultrasound', price: 1200, isActive: true },
+  });
+
+  console.log(`  Lab tests seeded: ${cbcTest.code}, FBS`);
+  console.log('  Imaging studies seeded: CXR, USG_ABD');
+  console.log('  Medicines seeded: Paracetamol, Amoxicillin, Omeprazole');
 
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   const admin = await prisma.user.upsert({
