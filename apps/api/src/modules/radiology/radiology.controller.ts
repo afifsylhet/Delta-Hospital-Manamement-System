@@ -6,6 +6,7 @@ import type {
   ImagingReportInput,
   UpdateImagingOrderInput,
 } from '@delta-hms/shared';
+import { wrapPrintDocument } from '../../utils/print-document.js';
 import * as radiologyService from './radiology.service.js';
 
 export async function listImagingStudies(_req: Request, res: Response, next: NextFunction) {
@@ -74,7 +75,8 @@ export async function submitImagingReport(req: Request, res: Response, next: Nex
 
 export async function printImagingOrder(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await radiologyService.getImagingOrderPrintData(String(req.params.id));
+    const order = await radiologyService.getImagingOrderById(String(req.params.id));
+    const data = await wrapPrintDocument('imaging-order', order);
     res.json({ success: true, data });
   } catch (error) {
     next(error);

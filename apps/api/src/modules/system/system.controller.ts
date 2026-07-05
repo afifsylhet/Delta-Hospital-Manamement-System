@@ -1,27 +1,31 @@
-import { prisma } from '@delta-hms/database';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import * as systemService from './system.service.js';
 
-export async function getHealth(_req: Request, res: Response) {
-  let database: 'up' | 'down' = 'down';
-
+export async function getHealth(req: Request, res: Response, next: NextFunction) {
   try {
-    await prisma.$queryRaw`SELECT 1`;
-    database = 'up';
-  } catch {
-    database = 'down';
+    const data = req.user
+      ? await systemService.getDetailedHealth()
+      : await systemService.getPublicHealth();
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
   }
+}
 
-  res.json({
-    success: true,
-    data: {
-      status: database === 'up' ? 'healthy' : 'degraded',
-      version: '0.1.0',
-      timestamp: new Date().toISOString(),
-      services: {
-        database,
-        storage: 'up',
-        scheduler: 'up',
-      },
-    },
-  });
+export async function getBackupStatus(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await systemService.getBackupStatus();
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function triggerBackup(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await systemService.triggerBackup(req.user!.sub);
+    res.status(202).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
 }

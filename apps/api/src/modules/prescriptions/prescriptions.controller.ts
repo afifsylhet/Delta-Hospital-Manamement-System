@@ -4,7 +4,7 @@ import type {
   DispensePrescriptionInput,
   PrescriptionListQuery,
 } from '@delta-hms/shared';
-import { prisma } from '@delta-hms/database';
+import { wrapPrintDocument } from '../../utils/print-document.js';
 import * as prescriptionsService from './prescriptions.service.js';
 
 export async function listPrescriptions(req: Request, res: Response, next: NextFunction) {
@@ -50,9 +50,9 @@ export async function dispensePrescription(req: Request, res: Response, next: Ne
 
 export async function printPrescription(req: Request, res: Response, next: NextFunction) {
   try {
-    const rx = await prescriptionsService.getPrescriptionById(String(req.params.id));
-    const settings = await prisma.hospitalSettings.findUnique({ where: { id: 'singleton' } });
-    res.json({ success: true, data: { hospital: settings, prescription: rx } });
+    const prescription = await prescriptionsService.getPrescriptionById(String(req.params.id));
+    const data = await wrapPrintDocument('prescription', prescription);
+    res.json({ success: true, data });
   } catch (error) {
     next(error);
   }

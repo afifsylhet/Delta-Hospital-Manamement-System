@@ -1,5 +1,49 @@
+# DELTA HMS — Docker Compose
+#
+# Database: Neon PostgreSQL (cloud). This project uses Neon for DATABASE_URL —
+# no local Postgres container is started by default.
+#
+# Set DATABASE_URL in:
+#   packages/database/.env
+#   apps/api/.env
+#
+# Example (Neon pooler):
+#   DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=require
+#
+# Optional local Postgres (offline dev only):
+#   docker compose -f docker/docker-compose.yml --profile local-db up -d
+#   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/delta_hms
+#
+# Optional full stack (API + Web — requires DATABASE_URL in apps/api/.env):
+#   docker compose -f docker/docker-compose.yml --profile app up -d --build
+
 services:
+  api:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "4000:4000"
+    env_file:
+      - ../apps/api/.env
+    volumes:
+      - api_uploads:/app/uploads
+
+  web:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
   postgres:
+    profiles: ["local-db"]
     image: postgres:16
     ports:
       - "5432:5432"
@@ -12,3 +56,4 @@ services:
 
 volumes:
   postgres_data:
+  api_uploads:

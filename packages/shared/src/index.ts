@@ -27,3 +27,6 @@ export * from './schemas/audit.js';
 export * from './schemas/reports.js';
 export * from './schemas/search.js';
 export * from './schemas/import.js';
+export * from './schemas/files.js';
+export * from './schemas/system.js';
+export * from './schemas/print.js';

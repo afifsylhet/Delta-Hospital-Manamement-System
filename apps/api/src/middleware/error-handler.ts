@@ -33,6 +33,14 @@ export function errorHandler(
     return;
   }
 
+  if (err instanceof Error && err.message.includes('File must be')) {
+    res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: err.message },
+    });
+    return;
+  }
+
   if (err instanceof Error && err.message === 'File too large') {
     res.status(413).json({
       success: false,

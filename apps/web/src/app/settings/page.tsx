@@ -7,6 +7,7 @@ import { useRequireAuth } from '@/lib/auth-context';
 const settingsLinks = [
   { label: 'Hospital Profile', href: '/settings/hospital', description: 'Name, contact, currency, billing defaults' },
   { label: 'Roles & Permissions', href: '/settings/roles', description: 'Configure RBAC matrix' },
+  { label: 'System health', href: '/settings/system', description: 'API health, backups, scheduled jobs' },
 ];
 
 export default function SettingsPage() {

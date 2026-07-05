@@ -70,6 +70,7 @@ model User {
   notifications    Notification[]
   notificationPreferences NotificationPreference[]
   auditLogs        AuditLog[]
+  uploadedFiles    File[]
 
   @@index([status])
   @@index([departmentId])
@@ -1302,4 +1303,32 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([module, createdAt(sort: Desc)])
   @@map("audit_logs")
+}
+
+enum FileEntityType {
+  PATIENT
+  LAB_ORDER
+  EXPENSE
+  INSURANCE_CLAIM
+  GENERAL
+}
+
+model File {
+  id           String         @id @default(cuid())
+  originalName String         @map("original_name")
+  mimeType     String         @map("mime_type")
+  size         Int
+  storageKey   String         @unique @map("storage_key")
+  entityType   FileEntityType @default(GENERAL) @map("entity_type")
+  entityId     String?        @map("entity_id")
+  uploadedById String         @map("uploaded_by_id")
+  deletedAt    DateTime?      @map("deleted_at")
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  uploadedBy User @relation(fields: [uploadedById], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([uploadedById])
+  @@index([deletedAt])
+  @@map("files")
 }

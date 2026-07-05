@@ -236,7 +236,3 @@ export async function voidInvoice(id: string, input: VoidInvoiceInput, voidedByI
 
   return getInvoiceById(id);
 }
-
-export function getInvoicePrintData(id: string) {
-  return getInvoiceById(id);
-}

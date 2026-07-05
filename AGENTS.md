@@ -77,7 +77,9 @@ Fix {issue} in {module}. Match PRD spec. Minimal diff only.
 ## Local dev commands
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d
+# Database: Neon (see packages/database/.env). No Docker DB required.
+# Optional local Postgres: docker compose -f docker/docker-compose.yml --profile local-db up -d
+
 pnpm install
 pnpm db:migrate
 pnpm dev

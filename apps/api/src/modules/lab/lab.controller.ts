@@ -7,7 +7,7 @@ import type {
   LabResultInput,
   UpdateLabOrderInput,
 } from '@delta-hms/shared';
-import { prisma } from '@delta-hms/database';
+import { wrapPrintDocument } from '../../utils/print-document.js';
 import * as labService from './lab.service.js';
 
 export async function listLabTests(_req: Request, res: Response, next: NextFunction) {
@@ -86,8 +86,8 @@ export async function completeLabOrder(req: Request, res: Response, next: NextFu
 export async function printLabOrder(req: Request, res: Response, next: NextFunction) {
   try {
     const order = await labService.getLabOrderById(String(req.params.id));
-    const settings = await prisma.hospitalSettings.findUnique({ where: { id: 'singleton' } });
-    res.json({ success: true, data: { hospital: settings, order } });
+    const data = await wrapPrintDocument('lab-order', order);
+    res.json({ success: true, data });
   } catch (error) {
     next(error);
   }

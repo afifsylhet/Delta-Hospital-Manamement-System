@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { CreateExpenseInput, ExpenseListQuery, UpdateExpenseInput } from '@delta-hms/shared';
+import { wrapPrintDocument } from '../../utils/print-document.js';
 import * as expensesService from './expenses.service.js';
 
 export async function listExpenses(req: Request, res: Response, next: NextFunction) {
@@ -50,7 +51,13 @@ export async function getExpense(req: Request, res: Response, next: NextFunction
 
 export async function printExpense(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await expensesService.getExpenseById(String(req.params.id));
+    const expense = await expensesService.getExpenseById(String(req.params.id));
+    const data = await wrapPrintDocument('expense', expense, {
+      voucherNumber: expense.voucherNumber,
+      amount: expense.amount,
+      paidTo: expense.paidTo,
+      date: expense.date,
+    });
     res.json({ success: true, data });
   } catch (error) {
     next(error);

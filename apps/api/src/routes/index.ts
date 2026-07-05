@@ -31,6 +31,8 @@ import { profitRouter } from '../modules/profit/profit.routes.js';
 import { rolesRouter } from '../modules/roles/roles.routes.js';
 import { settingsRouter } from '../modules/settings/settings.routes.js';
 import { staffRouter } from '../modules/staff/staff.routes.js';
+import { filesRouter } from '../modules/files/files.routes.js';
+import { printRouter } from '../modules/print/print.routes.js';
 import { systemRouter } from '../modules/system/system.routes.js';
 
 export function registerRoutes(app: Express) {
@@ -74,4 +76,6 @@ export function registerRoutes(app: Express) {
   app.use('/api/v1/reports', reportsRouter);
   app.use('/api/v1/search', searchRouter);
   app.use('/api/v1/import', importRouter);
+  app.use('/api/v1/files', filesRouter);
+  app.use('/api/v1/print', printRouter);
 }

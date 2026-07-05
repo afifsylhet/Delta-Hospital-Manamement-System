@@ -34,6 +34,7 @@ paymentsRouter.post(
   validateBody(createPaymentSchema),
   paymentsController.createPayment,
 );
+paymentsRouter.get('/:id/print', authorize('payment.print'), paymentsController.printPayment);
 
 refundsRouter.post(
   '/',

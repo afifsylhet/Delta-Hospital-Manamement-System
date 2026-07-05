@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { CreatePaymentInput, CreateRefundInput, PaymentListQuery } from '@delta-hms/shared';
+import * as printService from '../print/print.service.js';
 import * as paymentsService from './payments.service.js';
 
 export async function listPayments(req: Request, res: Response, next: NextFunction) {
@@ -57,6 +58,15 @@ export async function createRefund(req: Request, res: Response, next: NextFuncti
 export async function approveRefund(req: Request, res: Response, next: NextFunction) {
   try {
     const data = await paymentsService.approveRefund(String(req.params.id), req.user!.sub);
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function printPayment(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await printService.getPrintDocument('payment', String(req.params.id));
     res.json({ success: true, data });
   } catch (error) {
     next(error);

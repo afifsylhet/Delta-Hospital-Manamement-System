@@ -50,6 +50,13 @@ const navSections: {
     ],
   },
   {
+    title: 'Production',
+    items: [
+      { label: 'Files', href: '/files' },
+      { label: 'System health', href: '/settings/system' },
+    ],
+  },
+  {
     title: 'Administration',
     items: [
       { label: 'Departments', href: '/departments' },
