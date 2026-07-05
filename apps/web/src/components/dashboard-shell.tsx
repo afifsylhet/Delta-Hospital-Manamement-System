@@ -41,6 +41,15 @@ const navSections: {
     ],
   },
   {
+    title: 'Insight',
+    items: [
+      { label: 'Dashboard', href: '/dashboard' },
+      { label: 'Reports', href: '/reports' },
+      { label: 'Search', href: '/search' },
+      { label: 'Import', href: '/import' },
+    ],
+  },
+  {
     title: 'Administration',
     items: [
       { label: 'Departments', href: '/departments' },
@@ -49,7 +58,6 @@ const navSections: {
       { label: 'Leave', href: '/leave' },
       { label: 'Notifications', href: '/notifications' },
       { label: 'Audit log', href: '/audit-logs' },
-      { label: 'Dashboard', href: '/dashboard' },
       { label: 'Settings', href: '/settings' },
     ],
   },

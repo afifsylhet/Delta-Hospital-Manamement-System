@@ -94,6 +94,8 @@ const PERMISSIONS = [
   { code: 'leave.view', module: 'leave', action: 'view' },
   { code: 'leave.create', module: 'leave', action: 'create' },
   { code: 'leave.approve', module: 'leave', action: 'approve' },
+  { code: 'report.view', module: 'report', action: 'view' },
+  { code: 'report.print', module: 'report', action: 'print' },
 ];
 
 async function main() {
@@ -200,6 +202,8 @@ async function main() {
     'accounting.view',
     'accounting.update',
     'insurance.view',
+    'report.view',
+    'report.print',
   ];
   for (const code of accountantPerms) {
     const perm = await prisma.permission.findUnique({ where: { code } });

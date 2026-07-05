@@ -24,3 +24,6 @@ export * from './schemas/schedules.js';
 export * from './schemas/leave.js';
 export * from './schemas/notifications.js';
 export * from './schemas/audit.js';
+export * from './schemas/reports.js';
+export * from './schemas/search.js';
+export * from './schemas/import.js';
