@@ -17,6 +17,8 @@ import { labOrdersRouter, labTestsRouter } from '../modules/lab/lab.routes.js';
 import { medicinesRouter, pharmacyAlertsRouter, suppliersRouter } from '../modules/pharmacy/pharmacy.routes.js';
 import { prescriptionsRouter } from '../modules/prescriptions/prescriptions.routes.js';
 import { imagingOrdersRouter, imagingStudiesRouter } from '../modules/radiology/radiology.routes.js';
+import { admissionsRouter, bedsRouter, wardsRouter } from '../modules/admissions/admissions.routes.js';
+import { insuranceClaimsRouter, insuranceProvidersRouter } from '../modules/insurance/insurance.routes.js';
 import { profitRouter } from '../modules/profit/profit.routes.js';
 import { rolesRouter } from '../modules/roles/roles.routes.js';
 import { settingsRouter } from '../modules/settings/settings.routes.js';
@@ -50,4 +52,9 @@ export function registerRoutes(app: Express) {
   app.use('/api/v1/lab-orders', labOrdersRouter);
   app.use('/api/v1/imaging-studies', imagingStudiesRouter);
   app.use('/api/v1/imaging-orders', imagingOrdersRouter);
+  app.use('/api/v1/wards', wardsRouter);
+  app.use('/api/v1/beds', bedsRouter);
+  app.use('/api/v1/admissions', admissionsRouter);
+  app.use('/api/v1/insurance-providers', insuranceProvidersRouter);
+  app.use('/api/v1/insurance-claims', insuranceClaimsRouter);
 }

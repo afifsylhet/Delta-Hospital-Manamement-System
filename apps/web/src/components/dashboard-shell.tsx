@@ -24,7 +24,8 @@ const navSections: {
     title: 'Operations',
     items: [
       { label: 'Pharmacy', href: '/pharmacy/medicines' },
-      { label: 'Admissions', href: '/admissions', disabled: true },
+      { label: 'Admissions', href: '/admissions' },
+      { label: 'Beds', href: '/beds' },
     ],
   },
   {
@@ -33,6 +34,7 @@ const navSections: {
       { label: 'Categories', href: '/categories' },
       { label: 'Invoices', href: '/invoices' },
       { label: 'Outstanding', href: '/payments/outstanding' },
+      { label: 'Insurance', href: '/insurance-claims' },
       { label: 'Expenses', href: '/expenses' },
       { label: 'Accounting', href: '/accounting' },
       { label: 'Profit', href: '/profit' },

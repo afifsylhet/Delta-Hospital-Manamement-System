@@ -18,3 +18,5 @@ export * from './schemas/pharmacy.js';
 export * from './schemas/prescriptions.js';
 export * from './schemas/lab.js';
 export * from './schemas/radiology.js';
+export * from './schemas/admissions.js';
+export * from './schemas/insurance.js';

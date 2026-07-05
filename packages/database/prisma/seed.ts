@@ -80,6 +80,12 @@ const PERMISSIONS = [
   { code: 'pharmacy.view', module: 'pharmacy', action: 'view' },
   { code: 'pharmacy.create', module: 'pharmacy', action: 'create' },
   { code: 'pharmacy.update', module: 'pharmacy', action: 'update' },
+  { code: 'admission.view', module: 'admission', action: 'view' },
+  { code: 'admission.create', module: 'admission', action: 'create' },
+  { code: 'admission.update', module: 'admission', action: 'update' },
+  { code: 'insurance.view', module: 'insurance', action: 'view' },
+  { code: 'insurance.create', module: 'insurance', action: 'create' },
+  { code: 'insurance.update', module: 'insurance', action: 'update' },
 ];
 
 async function main() {
@@ -141,6 +147,11 @@ async function main() {
     'lab.create',
     'radiology.view',
     'radiology.create',
+    'admission.view',
+    'admission.create',
+    'insurance.view',
+    'insurance.create',
+    'insurance.update',
   ];
   for (const code of receptionistPerms) {
     const perm = await prisma.permission.findUnique({ where: { code } });
@@ -180,6 +191,7 @@ async function main() {
     'income.create',
     'accounting.view',
     'accounting.update',
+    'insurance.view',
   ];
   for (const code of accountantPerms) {
     const perm = await prisma.permission.findUnique({ where: { code } });
@@ -234,6 +246,7 @@ async function main() {
     { code: 'LAB', name: 'Laboratory', description: 'Lab tests and diagnostics' },
     { code: 'PHARMACY', name: 'Pharmacy', description: 'Medicine dispensing and inventory' },
     { code: 'RADIOLOGY', name: 'Radiology', description: 'Imaging and radiology services' },
+    { code: 'IPD', name: 'Inpatient (IPD)', description: 'Inpatient wards and admissions' },
   ];
 
   for (const d of defaultDepartments) {
@@ -260,6 +273,7 @@ async function main() {
     'lab.create',
     'radiology.view',
     'radiology.create',
+    'admission.view',
   ];
   for (const code of doctorPerms) {
     const perm = await prisma.permission.findUnique({ where: { code } });
@@ -396,6 +410,63 @@ async function main() {
   console.log(`  Lab tests seeded: ${cbcTest.code}, FBS`);
   console.log('  Imaging studies seeded: CXR, USG_ABD');
   console.log('  Medicines seeded: Paracetamol, Amoxicillin, Omeprazole');
+
+  const ipdDept = await prisma.department.findUnique({ where: { code: 'IPD' } });
+
+  const generalWard = await prisma.ward.upsert({
+    where: { id: 'seed-ward-general' },
+    update: { name: 'General Ward', isActive: true, departmentId: ipdDept?.id },
+    create: { id: 'seed-ward-general', name: 'General Ward', departmentId: ipdDept?.id, isActive: true },
+  });
+
+  const icuWard = await prisma.ward.upsert({
+    where: { id: 'seed-ward-icu' },
+    update: { name: 'ICU', isActive: true, departmentId: ipdDept?.id },
+    create: { id: 'seed-ward-icu', name: 'ICU', departmentId: ipdDept?.id, isActive: true },
+  });
+
+  const bedSeeds = [
+    { id: 'seed-bed-g1', wardId: generalWard.id, bedNumber: 'G-01', type: 'General', dailyRate: 1500 },
+    { id: 'seed-bed-g2', wardId: generalWard.id, bedNumber: 'G-02', type: 'General', dailyRate: 1500 },
+    { id: 'seed-bed-g3', wardId: generalWard.id, bedNumber: 'G-03', type: 'General', dailyRate: 1500 },
+    { id: 'seed-bed-icu1', wardId: icuWard.id, bedNumber: 'ICU-01', type: 'ICU', dailyRate: 5000 },
+    { id: 'seed-bed-icu2', wardId: icuWard.id, bedNumber: 'ICU-02', type: 'ICU', dailyRate: 5000 },
+  ];
+
+  for (const bed of bedSeeds) {
+    await prisma.bed.upsert({
+      where: { id: bed.id },
+      update: { status: 'AVAILABLE', dailyRate: bed.dailyRate },
+      create: { ...bed, status: 'AVAILABLE' },
+    });
+  }
+
+  await prisma.insuranceProvider.upsert({
+    where: { code: 'GREEN_DELTA' },
+    update: { name: 'Green Delta Insurance', isActive: true },
+    create: {
+      code: 'GREEN_DELTA',
+      name: 'Green Delta Insurance',
+      phone: '+880-1711-100000',
+      contactPerson: 'Claims Desk',
+      isActive: true,
+    },
+  });
+
+  await prisma.insuranceProvider.upsert({
+    where: { code: 'MEDISURE' },
+    update: { name: 'Medisure Health', isActive: true },
+    create: {
+      code: 'MEDISURE',
+      name: 'Medisure Health',
+      phone: '+880-1711-200000',
+      contactPerson: 'TPA Support',
+      isActive: true,
+    },
+  });
+
+  console.log('  Wards seeded: General Ward (3 beds), ICU (2 beds)');
+  console.log('  Insurance providers seeded: Green Delta, Medisure');
 
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   const admin = await prisma.user.upsert({
