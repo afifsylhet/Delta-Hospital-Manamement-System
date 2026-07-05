@@ -1,0 +1,16 @@
+---
+description: Next.js frontend conventions for DELTA HMS
+globs: apps/web/**/*
+alwaysApply: false
+---
+
+# Frontend Conventions
+
+- **Framework:** Next.js App Router under `apps/web/src/app/`
+- **UI:** ShadCN/UI + Tailwind v4; match PRD §10 design system
+- **Data:** TanStack Query for API calls; Zod + React Hook Form for forms
+- **Auth:** Access token in memory; refresh via httpOnly cookie to API
+- **Layouts:** Dashboard shell with sidebar sections — Clinical, Operations, Finance, Administration
+- **Routes:** Follow PRD Appendix B (`/patients`, `/invoices`, `/profit`, etc.)
+- **RBAC:** Hide nav/actions user cannot perform; always rely on API enforcement
+- **File uploads:** Client-side 4 MB check before submit

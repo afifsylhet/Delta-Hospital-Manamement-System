@@ -1,0 +1,16 @@
+---
+description: DELTA HMS core standards — PRD source of truth, phases, no Redis
+alwaysApply: true
+---
+
+# DELTA HMS Core
+
+- **PRD:** `Delta-ERP-PRD.md` v3.1 is the single source of truth
+- **Playbook:** Read `AGENTS.md` before implementing features
+- **Build order:** Appendix C phases — complete Phase 1 before Phase 2
+- **No Redis/BullMQ** — use `node-cron` + PostgreSQL `BackgroundJob`
+- **Upload limit:** 4 MB max (`MAX_UPLOAD_SIZE=4194304`)
+- **Monorepo:** `apps/web`, `apps/api`, `packages/database`, `packages/shared`
+- **API:** `/api/v1` prefix; Zod validation; RBAC `authorize('module.action')` on all protected routes
+- **Permissions:** Enforce on backend, not UI-only
+- **Out of scope:** Appointment booking, queue management, online payment gateway

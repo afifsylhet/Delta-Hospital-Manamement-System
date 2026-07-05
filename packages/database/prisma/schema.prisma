@@ -1,0 +1,723 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  LOCKED
+  PENDING_VERIFICATION
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum OtpPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  TWO_FACTOR
+}
+
+model User {
+  id                  String     @id @default(cuid())
+  email               String     @unique
+  passwordHash        String     @map("password_hash")
+  name                String
+  firstName           String     @map("first_name")
+  lastName            String     @map("last_name")
+  phone               String?
+  gender              Gender?
+  employeeId          String?    @unique @map("employee_id")
+  avatarUrl           String?    @map("avatar_url")
+  departmentId        String?    @map("department_id")
+  status              UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt     DateTime?  @map("email_verified_at")
+  mustChangePassword  Boolean    @default(false) @map("must_change_password")
+  failedLoginAttempts Int        @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?  @map("locked_until")
+  lastLoginAt         DateTime?  @map("last_login_at")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
+  deletedAt           DateTime?  @map("deleted_at")
+
+  department       Department?      @relation("UserDepartment", fields: [departmentId], references: [id])
+  headedDepartments Department[]    @relation("DepartmentHead")
+  doctorProfile    Doctor?
+  clinicalNotes    ClinicalNote[]
+  createdInvoices  Invoice[]            @relation("InvoiceCreator")
+  collectedPayments Payment[]           @relation("PaymentCollector")
+  profitWithdrawals ProfitWithdrawal[]  @relation("ProfitWithdrawalCreator")
+  salaryDisbursements SalaryDisbursement[] @relation("SalaryDisbursementStaff")
+  salaryDisbursementsCreated SalaryDisbursement[] @relation("SalaryDisbursementCreator")
+  expensesCreated  Expense[]            @relation("ExpenseCreator")
+  roles            UserRole[]
+  refreshTokens    RefreshToken[]
+  emailOtps        EmailOtp[]
+  passwordHistory  PasswordHistory[]
+
+  @@index([status])
+  @@index([departmentId])
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id       String @id @default(cuid())
+  code     String @unique
+  module   String
+  action   String
+  roles    RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String @map("user_id")
+  roleId String @map("role_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model EmailOtp {
+  id        String     @id @default(cuid())
+  userId    String     @map("user_id")
+  codeHash  String     @map("code_hash")
+  purpose   OtpPurpose
+  expiresAt DateTime   @map("expires_at")
+  attempts  Int        @default(0)
+  usedAt    DateTime?  @map("used_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("email_otps")
+}
+
+model PasswordHistory {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_history")
+}
+
+model HospitalSettings {
+  id                      String   @id @default("singleton")
+  name                    String   @default("DELTA Hospital")
+  logoUrl                 String?  @map("logo_url")
+  address                 String?
+  phone                   String?
+  email                   String?
+  license                 String?
+  currency                String   @default("BDT")
+  dateFormat              String   @default("DD/MM/YYYY") @map("date_format")
+  taxPercent              Decimal  @default(0) @map("tax_percent") @db.Decimal(5, 2)
+  invoicePrefix           String   @default("INV") @map("invoice_prefix")
+  voucherPrefix           String   @default("VCH") @map("voucher_prefix")
+  lowStockThreshold       Int      @default(10) @map("low_stock_threshold")
+  expiryWarningDays       Int      @default(30) @map("expiry_warning_days")
+  revisitWindowDays       Int      @default(30) @map("revisit_window_days")
+  idleTimeoutMinutes      Int      @default(30) @map("idle_timeout_minutes")
+  themeDefault            String   @default("system") @map("theme_default")
+  otpExpiryMinutes        Int      @default(10) @map("otp_expiry_minutes")
+  smtpHost                String?  @map("smtp_host")
+  smtpPort                Int?     @map("smtp_port")
+  smtpUser                String?  @map("smtp_user")
+  smtpPass                String?  @map("smtp_pass")
+  emailFrom               String?  @map("email_from")
+  developerFooterWebsite  String?  @map("developer_footer_website")
+  developerFooterEmail    String?  @map("developer_footer_email")
+  developerFooterLocked   Boolean  @default(false) @map("developer_footer_locked")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  @@map("hospital_settings")
+}
+
+model Department {
+  id          String    @id @default(cuid())
+  name        String
+  code        String    @unique
+  description String?
+  headUserId  String?   @map("head_user_id")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  headUser User?  @relation("DepartmentHead", fields: [headUserId], references: [id])
+  users    User[] @relation("UserDepartment")
+  doctors  Doctor[]
+  encounters Encounter[]
+
+  @@index([isActive])
+  @@map("departments")
+}
+
+enum BackgroundJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model BackgroundJob {
+  id          String              @id @default(cuid())
+  type        String
+  payload     Json?
+  status      BackgroundJobStatus @default(PENDING)
+  result      Json?
+  error       String?
+  createdAt   DateTime            @default(now()) @map("created_at")
+  startedAt   DateTime?           @map("started_at")
+  completedAt DateTime?           @map("completed_at")
+
+  @@index([status, createdAt])
+  @@map("background_jobs")
+}
+
+enum DocumentType {
+  PATIENT
+  INVOICE
+  VOUCHER
+  LAB_ORDER
+  ADMISSION
+  PRESCRIPTION
+  PAYMENT
+}
+
+enum PatientType {
+  OUTPATIENT
+  INPATIENT
+}
+
+enum PatientStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum BloodGroup {
+  A_POSITIVE
+  A_NEGATIVE
+  B_POSITIVE
+  B_NEGATIVE
+  AB_POSITIVE
+  AB_NEGATIVE
+  O_POSITIVE
+  O_NEGATIVE
+  UNKNOWN
+}
+
+enum EncounterStatus {
+  IN_PROGRESS
+  COMPLETED
+  SIGNED
+}
+
+enum EncounterType {
+  OPD
+  IPD
+  EMERGENCY
+}
+
+enum ClinicalNoteType {
+  SUBJECTIVE
+  OBJECTIVE
+  ASSESSMENT
+  PLAN
+  GENERAL
+}
+
+enum DiagnosisType {
+  PRIMARY
+  SECONDARY
+}
+
+enum BillingCategoryType {
+  INCOME
+  EXPENSE
+}
+
+model DocumentSequence {
+  id         String       @id @default(cuid())
+  type       DocumentType
+  prefix     String
+  year       Int
+  lastNumber Int          @default(0) @map("last_number")
+
+  @@unique([type, year])
+  @@map("document_sequences")
+}
+
+model Patient {
+  id                       String        @id @default(cuid())
+  patientNumber            String        @unique @map("patient_number")
+  name                     String
+  phone                    String
+  gender                   Gender
+  dateOfBirth              DateTime?     @map("date_of_birth") @db.Date
+  age                      Int?
+  bloodGroup               BloodGroup?   @map("blood_group")
+  type                     PatientType   @default(OUTPATIENT)
+  status                   PatientStatus @default(ACTIVE)
+  address                  String?
+  emergencyContactName     String?       @map("emergency_contact_name")
+  emergencyContactPhone    String?       @map("emergency_contact_phone")
+  emergencyContactRelation String?       @map("emergency_contact_relation")
+  idProofType              String?       @map("id_proof_type")
+  idProofNumber            String?       @map("id_proof_number")
+  allergies                Json          @default("[]")
+  chronicConditions        Json          @default("[]") @map("chronic_conditions")
+  createdAt                DateTime      @default(now()) @map("created_at")
+  updatedAt                DateTime      @updatedAt @map("updated_at")
+  deletedAt                DateTime?     @map("deleted_at")
+
+  documents  PatientDocument[]
+  encounters Encounter[]
+  invoices   Invoice[]
+
+  @@index([phone])
+  @@index([status])
+  @@index([type])
+  @@map("patients")
+}
+
+model PatientDocument {
+  id           String   @id @default(cuid())
+  patientId    String   @map("patient_id")
+  name         String
+  documentType String   @map("document_type")
+  fileUrl      String?  @map("file_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("patient_documents")
+}
+
+model Doctor {
+  id                 String    @id @default(cuid())
+  userId             String?   @unique @map("user_id")
+  name               String
+  specialty          String?
+  qualification      String?
+  registrationNumber String?   @map("registration_number")
+  departmentId       String?   @map("department_id")
+  consultationFee    Decimal   @default(0) @map("consultation_fee") @db.Decimal(12, 2)
+  isActive           Boolean   @default(true) @map("is_active")
+  revisitPolicy      Json?     @map("revisit_policy")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  user       User?        @relation(fields: [userId], references: [id])
+  department Department?  @relation(fields: [departmentId], references: [id])
+  encounters Encounter[]
+
+  @@index([departmentId])
+  @@index([isActive])
+  @@map("doctors")
+}
+
+model Encounter {
+  id             String          @id @default(cuid())
+  patientId      String          @map("patient_id")
+  doctorId       String          @map("doctor_id")
+  departmentId   String          @map("department_id")
+  type           EncounterType   @default(OPD)
+  status         EncounterStatus @default(IN_PROGRESS)
+  chiefComplaint String?         @map("chief_complaint")
+  signedAt       DateTime?       @map("signed_at")
+  signedById     String?         @map("signed_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  patient    Patient        @relation(fields: [patientId], references: [id])
+  doctor     Doctor         @relation(fields: [doctorId], references: [id])
+  department Department     @relation(fields: [departmentId], references: [id])
+  vitals     VitalSign[]
+  notes      ClinicalNote[]
+  diagnoses  Diagnosis[]
+  invoices   Invoice[]
+
+  @@index([patientId, createdAt(sort: Desc)])
+  @@index([doctorId])
+  @@index([status])
+  @@map("encounters")
+}
+
+model VitalSign {
+  id          String   @id @default(cuid())
+  encounterId String   @map("encounter_id")
+  bpSystolic  Int?     @map("bp_systolic")
+  bpDiastolic Int?     @map("bp_diastolic")
+  pulse       Int?
+  temperature Decimal? @db.Decimal(4, 1)
+  weight      Decimal? @db.Decimal(5, 2)
+  height      Decimal? @db.Decimal(5, 2)
+  spO2        Int?     @map("sp_o2")
+  recordedAt  DateTime @default(now()) @map("recorded_at")
+
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+
+  @@index([encounterId])
+  @@map("vital_signs")
+}
+
+model ClinicalNote {
+  id          String           @id @default(cuid())
+  encounterId String           @map("encounter_id")
+  type        ClinicalNoteType @default(GENERAL)
+  content     String
+  authorId    String           @map("author_id")
+  isPrivate   Boolean          @default(false) @map("is_private")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id])
+
+  @@index([encounterId])
+  @@map("clinical_notes")
+}
+
+model Diagnosis {
+  id          String        @id @default(cuid())
+  encounterId String        @map("encounter_id")
+  code        String?
+  description String
+  type        DiagnosisType @default(PRIMARY)
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+
+  @@index([encounterId])
+  @@map("diagnoses")
+}
+
+model BillingCategory {
+  id             String              @id @default(cuid())
+  type           BillingCategoryType
+  name           String
+  code           String              @unique
+  defaultPrice   Decimal             @default(0) @map("default_price") @db.Decimal(12, 2)
+  allowDiscount  Boolean             @default(false) @map("allow_discount")
+  maxDiscount    Decimal             @default(0) @map("max_discount") @db.Decimal(5, 2)
+  requireRemarks Boolean             @default(false) @map("require_remarks")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+  deletedAt      DateTime?           @map("deleted_at")
+
+  items            BillingItem[]
+  invoiceLineItems InvoiceLineItem[]
+  expenses         Expense[]
+  incomeRecords    IncomeRecord[]
+
+  @@index([type])
+  @@map("billing_categories")
+}
+
+model BillingItem {
+  id         String    @id @default(cuid())
+  categoryId String    @map("category_id")
+  name       String
+  code       String
+  price      Decimal   @default(0) @db.Decimal(12, 2)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  category BillingCategory @relation(fields: [categoryId], references: [id])
+
+  @@unique([categoryId, code])
+  @@index([categoryId])
+  @@map("billing_items")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum DiscountType {
+  FIXED
+  PERCENTAGE
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  BKASH
+  NAGAD
+  ROCKET
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum IncomeSourceType {
+  INVOICE
+  MANUAL
+}
+
+enum AccountingPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  invoiceNumber  String        @unique @map("invoice_number")
+  patientId      String        @map("patient_id")
+  encounterId    String?       @map("encounter_id")
+  status         InvoiceStatus @default(ISSUED)
+  subtotal       Decimal       @db.Decimal(12, 2)
+  discountTotal  Decimal       @default(0) @map("discount_total") @db.Decimal(12, 2)
+  taxTotal       Decimal       @default(0) @map("tax_total") @db.Decimal(12, 2)
+  grandTotal     Decimal       @map("grand_total") @db.Decimal(12, 2)
+  balanceDue     Decimal       @map("balance_due") @db.Decimal(12, 2)
+  discountType   DiscountType? @map("discount_type")
+  discountValue  Decimal?      @map("discount_value") @db.Decimal(12, 2)
+  discountReason String?       @map("discount_reason")
+  voidReason     String?       @map("void_reason")
+  voidedAt       DateTime?     @map("voided_at")
+  voidedById     String?       @map("voided_by_id")
+  createdById    String        @map("created_by_id")
+  issuedAt       DateTime?     @map("issued_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  patient       Patient           @relation(fields: [patientId], references: [id])
+  encounter     Encounter?        @relation(fields: [encounterId], references: [id])
+  createdBy     User              @relation("InvoiceCreator", fields: [createdById], references: [id])
+  lineItems     InvoiceLineItem[]
+  payments      Payment[]
+  incomeRecords IncomeRecord[]
+
+  @@index([patientId, status])
+  @@index([createdAt(sort: Desc)])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id            String  @id @default(cuid())
+  invoiceId     String  @map("invoice_id")
+  categoryId    String  @map("category_id")
+  billingItemId String? @map("billing_item_id")
+  itemName      String  @map("item_name")
+  unitPrice     Decimal @map("unit_price") @db.Decimal(12, 2)
+  quantity      Int     @default(1)
+  lineDiscount  Decimal @default(0) @map("line_discount") @db.Decimal(12, 2)
+  taxAmount     Decimal @default(0) @map("tax_amount") @db.Decimal(12, 2)
+  lineTotal     Decimal @map("line_total") @db.Decimal(12, 2)
+  snapshot      Json    @default("{}")
+
+  invoice  Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  category BillingCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([invoiceId])
+  @@map("invoice_line_items")
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  invoiceId      String        @map("invoice_id")
+  amount         Decimal       @db.Decimal(12, 2)
+  method         PaymentMethod
+  reference      String?
+  receiptNumber  String        @unique @map("receipt_number")
+  collectedById  String        @map("collected_by_id")
+  idempotencyKey String?       @unique @map("idempotency_key")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  collectedBy User     @relation("PaymentCollector", fields: [collectedById], references: [id])
+  refunds     Refund[]
+
+  @@index([invoiceId])
+  @@index([createdAt(sort: Desc)])
+  @@map("payments")
+}
+
+model Refund {
+  id            String       @id @default(cuid())
+  paymentId     String       @map("payment_id")
+  amount        Decimal      @db.Decimal(12, 2)
+  reason        String
+  status        RefundStatus @default(PENDING)
+  requestedById String       @map("requested_by_id")
+  approvedById  String?      @map("approved_by_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  approvedAt    DateTime?    @map("approved_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+model Expense {
+  id            String    @id @default(cuid())
+  categoryId    String    @map("category_id")
+  amount        Decimal   @db.Decimal(12, 2)
+  paidTo        String    @map("paid_to")
+  voucherNumber String    @unique @map("voucher_number")
+  date          DateTime  @db.Date
+  remarks       String?
+  createdById   String    @map("created_by_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  category  BillingCategory @relation(fields: [categoryId], references: [id])
+  createdBy User            @relation("ExpenseCreator", fields: [createdById], references: [id])
+
+  @@index([date])
+  @@index([categoryId])
+  @@map("expenses")
+}
+
+model IncomeRecord {
+  id                String           @id @default(cuid())
+  sourceType        IncomeSourceType @map("source_type")
+  invoiceId         String?          @map("invoice_id")
+  invoiceLineItemId String?          @unique @map("invoice_line_item_id")
+  categoryId        String           @map("category_id")
+  amount            Decimal          @db.Decimal(12, 2)
+  date              DateTime         @db.Date
+  description       String?
+  createdById       String?          @map("created_by_id")
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  invoice  Invoice?        @relation(fields: [invoiceId], references: [id])
+  category BillingCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([date])
+  @@index([categoryId])
+  @@map("income_records")
+}
+
+model AccountingPeriod {
+  id         String                 @id @default(cuid())
+  year       Int
+  month      Int
+  status     AccountingPeriodStatus @default(OPEN)
+  closedAt   DateTime?              @map("closed_at")
+  closedById String?                @map("closed_by_id")
+  createdAt  DateTime               @default(now()) @map("created_at")
+
+  @@unique([year, month])
+  @@map("accounting_periods")
+}
+
+model DailyCashBook {
+  id             String    @id @default(cuid())
+  date           DateTime  @unique @db.Date
+  openingBalance Decimal   @default(0) @map("opening_balance") @db.Decimal(12, 2)
+  totalIncome    Decimal   @default(0) @map("total_income") @db.Decimal(12, 2)
+  totalExpense   Decimal   @default(0) @map("total_expense") @db.Decimal(12, 2)
+  closingBalance Decimal   @default(0) @map("closing_balance") @db.Decimal(12, 2)
+  isClosed       Boolean   @default(false) @map("is_closed")
+  closedAt       DateTime? @map("closed_at")
+
+  @@map("daily_cash_books")
+}
+
+model ProfitWithdrawal {
+  id             String        @id @default(cuid())
+  amount         Decimal       @db.Decimal(12, 2)
+  withdrawalDate DateTime      @map("withdrawal_date") @db.Date
+  recipientName  String        @map("recipient_name")
+  paymentMethod  PaymentMethod @map("payment_method")
+  notes          String?
+  createdById    String        @map("created_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  createdBy User @relation("ProfitWithdrawalCreator", fields: [createdById], references: [id])
+
+  @@index([withdrawalDate])
+  @@map("profit_withdrawals")
+}
+
+model SalaryDisbursement {
+  id             String        @id @default(cuid())
+  staffUserId    String        @map("staff_user_id")
+  payPeriodMonth Int           @map("pay_period_month")
+  payPeriodYear  Int           @map("pay_period_year")
+  grossAmount    Decimal       @map("gross_amount") @db.Decimal(12, 2)
+  deductions     Decimal       @default(0) @db.Decimal(12, 2)
+  netAmount      Decimal       @map("net_amount") @db.Decimal(12, 2)
+  paymentDate    DateTime      @map("payment_date") @db.Date
+  paymentMethod  PaymentMethod @map("payment_method")
+  notes          String?
+  createdById    String        @map("created_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  staffUser User @relation("SalaryDisbursementStaff", fields: [staffUserId], references: [id])
+  createdBy User @relation("SalaryDisbursementCreator", fields: [createdById], references: [id])
+
+  @@unique([staffUserId, payPeriodMonth, payPeriodYear])
+  @@map("salary_disbursements")
+}

@@ -1,0 +1,34 @@
+---
+description: Express API module conventions for DELTA HMS
+globs: apps/api/**/*
+alwaysApply: false
+---
+
+# API Module Pattern
+
+Each feature lives in `apps/api/src/modules/{name}/`:
+
+- `{name}.routes.ts` — Express router, attach middleware
+- `{name}.controller.ts` — parse request, call service, send response
+- `{name}.service.ts` — business logic, Prisma calls
+- `{name}.schema.ts` — Zod schemas (import from `@delta-hms/shared` when possible)
+
+## Required middleware chain
+
+```
+authenticate → authorize('module.action') → validate(schema) → controller
+```
+
+## Response shape
+
+```typescript
+{ success: true, data: T }
+{ success: false, error: { code: string, message: string } }
+```
+
+## Rules
+
+- Financial mutations use `prisma.$transaction()`
+- Use shared Zod schemas from `packages/shared`
+- Log errors with Pino; never leak stack traces to clients in production
+- Register routes in `apps/api/src/app.ts`
