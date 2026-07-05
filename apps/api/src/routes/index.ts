@@ -19,6 +19,10 @@ import { prescriptionsRouter } from '../modules/prescriptions/prescriptions.rout
 import { imagingOrdersRouter, imagingStudiesRouter } from '../modules/radiology/radiology.routes.js';
 import { admissionsRouter, bedsRouter, wardsRouter } from '../modules/admissions/admissions.routes.js';
 import { insuranceClaimsRouter, insuranceProvidersRouter } from '../modules/insurance/insurance.routes.js';
+import { auditRouter } from '../modules/audit/audit.routes.js';
+import { leaveBalancesRouter, leaveRequestsRouter } from '../modules/leave/leave.routes.js';
+import { notificationsRouter } from '../modules/notifications/notifications.routes.js';
+import { schedulesRouter } from '../modules/schedules/schedules.routes.js';
 import { profitRouter } from '../modules/profit/profit.routes.js';
 import { rolesRouter } from '../modules/roles/roles.routes.js';
 import { settingsRouter } from '../modules/settings/settings.routes.js';
@@ -57,4 +61,9 @@ export function registerRoutes(app: Express) {
   app.use('/api/v1/admissions', admissionsRouter);
   app.use('/api/v1/insurance-providers', insuranceProvidersRouter);
   app.use('/api/v1/insurance-claims', insuranceClaimsRouter);
+  app.use('/api/v1/schedules', schedulesRouter);
+  app.use('/api/v1/leave-requests', leaveRequestsRouter);
+  app.use('/api/v1/leave-balances', leaveBalancesRouter);
+  app.use('/api/v1/notifications', notificationsRouter);
+  app.use('/api/v1/audit-logs', auditRouter);
 }

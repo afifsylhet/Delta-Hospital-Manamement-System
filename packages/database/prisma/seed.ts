@@ -11,6 +11,7 @@ const ROLES = [
   { code: 'DOCTOR', name: 'Doctor', description: 'Clinical records' },
   { code: 'RECEPTIONIST', name: 'Receptionist', description: 'Patients and billing' },
   { code: 'ACCOUNTANT', name: 'Accountant', description: 'Finance and reports' },
+  { code: 'HR_MANAGER', name: 'HR Manager', description: 'Staff scheduling and leave' },
 ];
 
 const PERMISSIONS = [
@@ -86,6 +87,13 @@ const PERMISSIONS = [
   { code: 'insurance.view', module: 'insurance', action: 'view' },
   { code: 'insurance.create', module: 'insurance', action: 'create' },
   { code: 'insurance.update', module: 'insurance', action: 'update' },
+  { code: 'schedule.view', module: 'schedule', action: 'view' },
+  { code: 'schedule.create', module: 'schedule', action: 'create' },
+  { code: 'schedule.update', module: 'schedule', action: 'update' },
+  { code: 'schedule.delete', module: 'schedule', action: 'delete' },
+  { code: 'leave.view', module: 'leave', action: 'view' },
+  { code: 'leave.create', module: 'leave', action: 'create' },
+  { code: 'leave.approve', module: 'leave', action: 'approve' },
 ];
 
 async function main() {
@@ -274,7 +282,37 @@ async function main() {
     'radiology.view',
     'radiology.create',
     'admission.view',
+    'leave.view',
+    'leave.create',
   ];
+
+  const hrManagerPerms = [
+    'staff.view',
+    'department.view',
+    'schedule.view',
+    'schedule.create',
+    'schedule.update',
+    'schedule.delete',
+    'leave.view',
+    'leave.create',
+    'leave.approve',
+  ];
+  for (const code of hrManagerPerms) {
+    const perm = await prisma.permission.findUnique({ where: { code } });
+    if (perm) {
+      await prisma.rolePermission.upsert({
+        where: {
+          roleId_permissionId: {
+            roleId: roleRecords.HR_MANAGER,
+            permissionId: perm.id,
+          },
+        },
+        update: {},
+        create: { roleId: roleRecords.HR_MANAGER, permissionId: perm.id },
+      });
+    }
+  }
+
   for (const code of doctorPerms) {
     const perm = await prisma.permission.findUnique({ where: { code } });
     if (perm) {
@@ -468,6 +506,21 @@ async function main() {
   console.log('  Wards seeded: General Ward (3 beds), ICU (2 beds)');
   console.log('  Insurance providers seeded: Green Delta, Medisure');
 
+  const shiftTemplates = [
+    { code: 'MORNING', name: 'Morning', startTime: '08:00', endTime: '14:00' },
+    { code: 'EVENING', name: 'Evening', startTime: '14:00', endTime: '20:00' },
+    { code: 'NIGHT', name: 'Night', startTime: '20:00', endTime: '08:00' },
+    { code: 'OFF', name: 'Off', startTime: '00:00', endTime: '00:00' },
+  ];
+  for (const t of shiftTemplates) {
+    await prisma.shiftTemplate.upsert({
+      where: { code: t.code },
+      update: { name: t.name, startTime: t.startTime, endTime: t.endTime },
+      create: t,
+    });
+  }
+  console.log('  Shift templates seeded: Morning, Evening, Night, Off');
+
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   const admin = await prisma.user.upsert({
     where: { email: ADMIN_EMAIL },
@@ -505,6 +558,29 @@ async function main() {
     create: {
       userId: admin.id,
       roleId: roleRecords.ADMIN,
+    },
+  });
+
+  const year = new Date().getFullYear();
+  for (const type of ['ANNUAL', 'SICK', 'EMERGENCY'] as const) {
+    const totals = { ANNUAL: 20, SICK: 10, EMERGENCY: 5 };
+    await prisma.leaveBalance.upsert({
+      where: { userId_year_type: { userId: admin.id, year, type } },
+      update: {},
+      create: { userId: admin.id, year, type, total: totals[type], used: 0 },
+    });
+  }
+
+  await prisma.notification.upsert({
+    where: { id: 'seed-welcome-notification' },
+    update: { title: 'Welcome to DELTA HMS', body: 'Phase 6 operations modules are now available.' },
+    create: {
+      id: 'seed-welcome-notification',
+      userId: admin.id,
+      category: 'HR',
+      title: 'Welcome to DELTA HMS',
+      body: 'Phase 6 operations modules are now available: Scheduling, Leave, Notifications, and Audit.',
+      actionUrl: '/dashboard',
     },
   });
 

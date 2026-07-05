@@ -45,6 +45,10 @@ const navSections: {
     items: [
       { label: 'Departments', href: '/departments' },
       { label: 'Staff', href: '/staff' },
+      { label: 'Schedules', href: '/schedules' },
+      { label: 'Leave', href: '/leave' },
+      { label: 'Notifications', href: '/notifications' },
+      { label: 'Audit log', href: '/audit-logs' },
       { label: 'Dashboard', href: '/dashboard' },
       { label: 'Settings', href: '/settings' },
     ],

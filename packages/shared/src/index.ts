@@ -20,3 +20,7 @@ export * from './schemas/lab.js';
 export * from './schemas/radiology.js';
 export * from './schemas/admissions.js';
 export * from './schemas/insurance.js';
+export * from './schemas/schedules.js';
+export * from './schemas/leave.js';
+export * from './schemas/notifications.js';
+export * from './schemas/audit.js';

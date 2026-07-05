@@ -63,6 +63,13 @@ model User {
   refreshTokens    RefreshToken[]
   emailOtps        EmailOtp[]
   passwordHistory  PasswordHistory[]
+  staffSchedules   StaffSchedule[]
+  leaveRequests    LeaveRequest[]       @relation("LeaveRequestUser")
+  leaveApprovals   LeaveRequest[]       @relation("LeaveApprover")
+  leaveBalances    LeaveBalance[]
+  notifications    Notification[]
+  notificationPreferences NotificationPreference[]
+  auditLogs        AuditLog[]
 
   @@index([status])
   @@index([departmentId])
@@ -206,6 +213,7 @@ model Department {
   doctors  Doctor[]
   encounters Encounter[]
   wards    Ward[]
+  staffSchedules StaffSchedule[]
 
   @@index([isActive])
   @@map("departments")
@@ -1143,4 +1151,155 @@ model InsuranceClaim {
   @@index([patientId])
   @@index([status])
   @@map("insurance_claims")
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  EMERGENCY
+  UNPAID
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  VOID
+  APPROVE
+  EXPORT
+}
+
+enum NotificationCategory {
+  STOCK
+  FINANCE
+  SECURITY
+  CLINICAL
+  HR
+}
+
+model ShiftTemplate {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  startTime String   @map("start_time")
+  endTime   String   @map("end_time")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  schedules StaffSchedule[]
+
+  @@map("shift_templates")
+}
+
+model StaffSchedule {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  date            DateTime @db.Date
+  shiftTemplateId String   @map("shift_template_id")
+  departmentId    String?  @map("department_id")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user          User          @relation(fields: [userId], references: [id])
+  shiftTemplate ShiftTemplate @relation(fields: [shiftTemplateId], references: [id])
+  department    Department?   @relation(fields: [departmentId], references: [id])
+
+  @@unique([userId, date])
+  @@index([date])
+  @@map("staff_schedules")
+}
+
+model LeaveRequest {
+  id             String      @id @default(cuid())
+  userId         String      @map("user_id")
+  type           LeaveType
+  startDate      DateTime    @map("start_date") @db.Date
+  endDate        DateTime    @map("end_date") @db.Date
+  status         LeaveStatus @default(PENDING)
+  reason         String?
+  approverId     String?     @map("approver_id")
+  approvedAt     DateTime?   @map("approved_at")
+  rejectedReason String?     @map("rejected_reason")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  user     User  @relation("LeaveRequestUser", fields: [userId], references: [id])
+  approver User? @relation("LeaveApprover", fields: [approverId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@map("leave_requests")
+}
+
+model LeaveBalance {
+  id     String    @id @default(cuid())
+  userId String    @map("user_id")
+  year   Int
+  type   LeaveType
+  total  Int       @default(0)
+  used   Int       @default(0)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, year, type])
+  @@map("leave_balances")
+}
+
+model Notification {
+  id        String               @id @default(cuid())
+  userId    String               @map("user_id")
+  category  NotificationCategory
+  title     String
+  body      String
+  actionUrl String?              @map("action_url")
+  readAt    DateTime?            @map("read_at")
+  createdAt DateTime             @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id     String               @id @default(cuid())
+  userId String               @map("user_id")
+  category NotificationCategory
+  inApp  Boolean              @default(true) @map("in_app")
+  email  Boolean              @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+  @@map("notification_preferences")
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  userId     String?     @map("user_id")
+  action     AuditAction
+  module     String
+  entityType String?     @map("entity_type")
+  entityId   String?     @map("entity_id")
+  oldValues  Json?       @map("old_values")
+  newValues  Json?       @map("new_values")
+  ipAddress  String?     @map("ip_address")
+  userAgent  String?     @map("user_agent")
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@index([module, createdAt(sort: Desc)])
+  @@map("audit_logs")
 }

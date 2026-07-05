@@ -16,6 +16,7 @@ import {
   hashPassword,
 } from '../../utils/password.js';
 import { logger } from '../../utils/logger.js';
+import { writeAuditLog } from '../../utils/audit-log.js';
 
 interface ClientMeta {
   ipAddress?: string;
@@ -179,6 +180,16 @@ export async function login(
     await sendNewLoginEmail(user.email, meta.ipAddress, meta.userAgent ?? 'unknown');
   }
 
+  await writeAuditLog({
+    userId: user.id,
+    action: 'LOGIN',
+    module: 'auth',
+    entityType: 'User',
+    entityId: user.id,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+
   return result;
 }
 
@@ -236,6 +247,13 @@ export async function logout(sessionId: string, userId: string) {
     await prisma.refreshToken.update({
       where: { id: session.id },
       data: { revokedAt: new Date() },
+    });
+    await writeAuditLog({
+      userId,
+      action: 'LOGOUT',
+      module: 'auth',
+      entityType: 'User',
+      entityId: userId,
     });
   }
 }
